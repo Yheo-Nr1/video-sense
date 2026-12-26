@@ -1,19 +1,37 @@
-import json, cv2, numpy as np
+import json
+import sys
 from pathlib import Path
-b = Path(__file__).parent
-clips = json.load(open(b/"clips.json", encoding="utf-8"))
-(b/"bildfolgen").mkdir(exist_ok=True)
-for c in clips:
-    cap = cv2.VideoCapture(str(b/"clips"/(c["id"]+".mp4")))
-    n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    fr = []
-    for i in range(6):
-        cap.set(cv2.CAP_PROP_POS_FRAMES, int((i+0.5)*n/6))
-        ok, f = cap.read()
-        if not ok: f = fr[-1] if fr else np.zeros((112,200,3),np.uint8)
-        h, w = f.shape[:2]
-        fr.append(cv2.resize(f, (200, max(1,int(h*200/w)))))
-    H = max(f.shape[0] for f in fr)
-    fr = [cv2.copyMakeBorder(f,0,H-f.shape[0],0,0,cv2.BORDER_CONSTANT) for f in fr]
-    cv2.imwrite(str(b/"bildfolgen"/(c["id"]+".jpg")), np.hstack(fr))
-print(len(clips))
+
+import cv2
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.bilddatei import schreibe_bild
+
+
+def erstelle_bildfolgen(ordner: Path = Path(__file__).parent) -> int:
+    clips = json.loads((ordner / "clips.json").read_text(encoding="utf-8"))
+    ausgabe = ordner / "bildfolgen"
+    ausgabe.mkdir(exist_ok=True)
+    for clip in clips:
+        cap = cv2.VideoCapture(str(ordner / "clips" / f"{clip['id']}.mp4"))
+        anzahl = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        frames = []
+        for index in range(6):
+            cap.set(cv2.CAP_PROP_POS_FRAMES, int((index + 0.5) * anzahl / 6))
+            ok, frame = cap.read()
+            if not ok:
+                frame = frames[-1] if frames else np.zeros((112, 200, 3), np.uint8)
+            hoehe, breite = frame.shape[:2]
+            frames.append(cv2.resize(frame, (200, max(1, int(hoehe * 200 / breite)))))
+        hoehe = max(frame.shape[0] for frame in frames)
+        frames = [
+            cv2.copyMakeBorder(frame, 0, hoehe - frame.shape[0], 0, 0, cv2.BORDER_CONSTANT) for frame in frames
+        ]
+        schreibe_bild(ausgabe / f"{clip['id']}.jpg", np.hstack(frames))
+    return len(clips)
+
+
+if __name__ == "__main__":
+    print(erstelle_bildfolgen())
