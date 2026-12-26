@@ -14,6 +14,7 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HIER))
 sys.path.insert(0, HIER)
 from bewegungsbild import verlauf, versteckt  # noqa: E402
+from scripts.bilddatei import schreibe_bild  # noqa: E402
 import test_stufen as T  # noqa: E402
 
 
@@ -33,7 +34,7 @@ def main():
         kacheln.append(im)
     while len(kacheln) % 3:
         kacheln.append(np.zeros((270, 480, 3), np.uint8))
-    cv2.imwrite(os.path.join(ordner, "karten.png"), np.vstack([np.hstack(kacheln[i:i + 3]) for i in range(0, len(kacheln), 3)]))
+    schreibe_bild(os.path.join(ordner, "karten.png"), np.vstack([np.hstack(kacheln[i:i + 3]) for i in range(0, len(kacheln), 3)]))
     beste = (name, karte, rel, kon)
     cap = cv2.VideoCapture(video)
     cap.set(cv2.CAP_PROP_POS_FRAMES, int((von + bis) / 2 * (cap.get(cv2.CAP_PROP_FPS) or 30)))
@@ -48,7 +49,7 @@ def main():
     kopf = np.full((30, reihe.shape[1], 3), 24, np.uint8)
     cv2.putText(kopf, f"Einzelbild | beste Karte: {beste[0]} (Zuverl. {beste[2]:.2f}) | gewonnene Flaeche", (8, 21),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (235, 235, 235), 1, cv2.LINE_AA)
-    cv2.imwrite(os.path.join(ordner, "echt.png"), np.vstack([kopf, reihe]))
+    schreibe_bild(os.path.join(ordner, "echt.png"), np.vstack([kopf, reihe]))
     print(f"beste Karte {beste[0]}  Zuverlaessigkeit {beste[2]:.2f}  Kontrast {beste[3]:.1f}  Flaeche {m.mean():.2f}")
     print({n: (round(r, 2), round(c, 1)) for n, k, r, c in kand})
     if "--verlauf" in sys.argv:
